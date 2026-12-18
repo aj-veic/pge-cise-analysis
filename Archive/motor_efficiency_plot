@@ -1,0 +1,24 @@
+# IEC 61800-9-2 Motor System Efficiency Plot
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Load points (% of rated load)
+load = np.linspace(25, 100, 10)
+
+# Simulated efficiency curves for IES classes (approximate ranges)
+ies1 = 0.70 + 0.20 * (load / 100)   # IES1 ~70–90%
+ies2 = 0.80 + 0.15 * (load / 100)   # IES2 ~80–95%
+ies3 = 0.85 + 0.12 * (load / 100)   # IES3 ~85–97%
+
+# Plot
+plt.figure(figsize=(8,6))
+plt.plot(load, ies1*100, 'r-o', label='IES1 (Standard)')
+plt.plot(load, ies2*100, 'g-o', label='IES2 (High)')
+plt.plot(load, ies3*100, 'b-o', label='IES3 (Premium)')
+
+plt.title("IEC 61800-9-2 Motor System Efficiency Classes")
+plt.xlabel("Load (% of rated)")
+plt.ylabel("System Efficiency (%)")
+plt.grid(True)
+plt.legend()
+plt.show()
