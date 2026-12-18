@@ -455,6 +455,52 @@ df_pmasynrm_10_hp_nonoem_2_nema_points = (
 
 
 # ============================================================
+# IMSevere 10hp
+# ============================================================
+
+FILE_NAME_IM_SEVERE_10_HP_1 = "Data/AE/AG4405AA_raw.xlsx"
+df_im_severe_10_hp_1_all_points = extract_motor_map(
+    FILE_NAME_IM_SEVERE_10_HP_1,
+    SHEET_NAME,
+    MEASUREMENT_DISPLAY_NAMES,
+    include_all_points=True,
+)
+df_im_severe_10_hp_1_iec_points = (
+    df_im_severe_10_hp_1_all_points
+    .set_index(["F", "T"])
+    .reindex(IEC_POINT_INDEX)
+    .reset_index()
+)
+df_im_severe_10_hp_1_nema_points = (
+    df_im_severe_10_hp_1_all_points
+    .set_index(["F", "T"])
+    .reindex(NEMA_POINT_INDEX)
+    .reset_index()
+)
+
+FILE_NAME_IM_SEVERE_10_HP_2 = "Data/AE/AG4405BA_raw.xlsx"
+df_im_severe_10_hp_2_all_points = extract_motor_map(
+    FILE_NAME_IM_SEVERE_10_HP_2,
+    SHEET_NAME,
+    MEASUREMENT_DISPLAY_NAMES,
+    include_all_points=True,
+)
+df_im_severe_10_hp_2_iec_points = (
+    df_im_severe_10_hp_2_all_points
+    .set_index(["F", "T"])
+    .reindex(IEC_POINT_INDEX)
+    .reset_index()
+)
+df_im_severe_10_hp_2_nema_points = (
+    df_im_severe_10_hp_2_all_points
+    .set_index(["F", "T"])
+    .reindex(NEMA_POINT_INDEX)
+    .reset_index()
+)
+
+
+
+# ============================================================
 # Create and display the complete warning table
 # ============================================================
 
@@ -594,9 +640,45 @@ motor_efficiency_summary_10hp["Range"] = (
 motor_efficiency_summary_10hp["Std Dev"] = summary_values_10hp.std(axis=1)
 motor_efficiency_summary_10hp = motor_efficiency_summary_10hp.round(2)
 
+motor_efficiency_summary_im_severe_10hp = ALL_POINTS.copy()
+motor_efficiency_summary_im_severe_10hp["F"] = motor_efficiency_summary_im_severe_10hp["F"].astype(int)
+motor_efficiency_summary_im_severe_10hp["T"] = motor_efficiency_summary_im_severe_10hp["T"].astype(int)
+
+replicate_efficiency_tables_im_severe_10hp = {
+    "Replicate 1": df_im_severe_10_hp_1_all_points,
+    "Replicate 2": df_im_severe_10_hp_2_all_points,
+}
+
+for replicate_name, dataframe in replicate_efficiency_tables_im_severe_10hp.items():
+    replicate_values = (
+        dataframe.set_index(["F", "T"])["Motor efficiency"]
+        .rename(replicate_name)
+    )
+    motor_efficiency_summary_im_severe_10hp = motor_efficiency_summary_im_severe_10hp.merge(
+        replicate_values.reset_index(),
+        on=["F", "T"],
+        how="left"
+    )
+
+motor_efficiency_columns_im_severe_10hp = list(replicate_efficiency_tables_im_severe_10hp)
+summary_values_im_severe_10hp = motor_efficiency_summary_im_severe_10hp[motor_efficiency_columns_im_severe_10hp].apply(
+    pd.to_numeric,
+    errors="coerce"
+)
+motor_efficiency_summary_im_severe_10hp["Mean"] = summary_values_im_severe_10hp.mean(axis=1)
+motor_efficiency_summary_im_severe_10hp["Minimum"] = summary_values_im_severe_10hp.min(axis=1)
+motor_efficiency_summary_im_severe_10hp["Maximum"] = summary_values_im_severe_10hp.max(axis=1)
+motor_efficiency_summary_im_severe_10hp["Range"] = (
+    motor_efficiency_summary_im_severe_10hp["Maximum"]
+    - motor_efficiency_summary_im_severe_10hp["Minimum"]
+)
+motor_efficiency_summary_im_severe_10hp["Std Dev"] = summary_values_im_severe_10hp.std(axis=1)
+motor_efficiency_summary_im_severe_10hp = motor_efficiency_summary_im_severe_10hp.round(2)
+
 report_tables = {
     "PMASynRM 20hp Motor Efficiency by Operating Point and Replicate": motor_efficiency_summary,
     "PMASynRM 10hp Motor Efficiency by Operating Point and Replicate": motor_efficiency_summary_10hp,
+    "IMSevere 10hp Motor Efficiency by Operating Point and Replicate": motor_efficiency_summary_im_severe_10hp,
     "PMASynRM — OEM 1 all points": df_pmasynrm_20_hp_1_all_points,
     "PMASynRM — OEM 1 IEC points": df_pmasynrm_20_hp_1_iec_points,
     "PMASynRM — OEM 1 NEMA points": df_pmasynrm_20_hp_1_nema_points,
@@ -621,6 +703,12 @@ report_tables = {
     "PMASynRM 10hp — NonOEM 2 all points": df_pmasynrm_10_hp_nonoem_2_all_points,
     "PMASynRM 10hp — NonOEM 2 IEC points": df_pmasynrm_10_hp_nonoem_2_iec_points,
     "PMASynRM 10hp — NonOEM 2 NEMA points": df_pmasynrm_10_hp_nonoem_2_nema_points,
+    "IMSevere 10hp — Replicate 1 all points": df_im_severe_10_hp_1_all_points,
+    "IMSevere 10hp — Replicate 1 IEC points": df_im_severe_10_hp_1_iec_points,
+    "IMSevere 10hp — Replicate 1 NEMA points": df_im_severe_10_hp_1_nema_points,
+    "IMSevere 10hp — Replicate 2 all points": df_im_severe_10_hp_2_all_points,
+    "IMSevere 10hp — Replicate 2 IEC points": df_im_severe_10_hp_2_iec_points,
+    "IMSevere 10hp — Replicate 2 NEMA points": df_im_severe_10_hp_2_nema_points,
     "Warnings": df_warnings,
 }
 
@@ -632,6 +720,7 @@ for table_title, dataframe in report_tables.items():
         "Plot Data",
         "PMASynRM 20hp Motor Efficiency by Operating Point and Replicate",
         "PMASynRM 10hp Motor Efficiency by Operating Point and Replicate",
+        "IMSevere 10hp Motor Efficiency by Operating Point and Replicate",
     }:
         continue
 
@@ -657,6 +746,7 @@ report_tables["Plot Data"] = df_plot_data
 excel_motor_names = {
     "PMASynRM": "PMASynRM",
     "PMASynRM 10hp": "PMASynRM 10hp",
+    "IMSevere 10hp": "IMSevere 10hp",
 }
 excel_table_names = {
     "OEM 1 all points": "OEM 1 All Points",
@@ -671,6 +761,12 @@ excel_table_names = {
     "NonOEM 2 all points": "NonOEM 2 All Points",
     "NonOEM 2 IEC points": "NonOEM 2 IEC Points",
     "NonOEM 2 NEMA points": "NonOEM 2 NEMA Points",
+    "Replicate 1 all points": "Replicate 1 All Points",
+    "Replicate 1 IEC points": "Replicate 1 IEC Points",
+    "Replicate 1 NEMA points": "Replicate 1 NEMA Points",
+    "Replicate 2 all points": "Replicate 2 All Points",
+    "Replicate 2 IEC points": "Replicate 2 IEC Points",
+    "Replicate 2 NEMA points": "Replicate 2 NEMA Points",
     "replicate 1 all points": "Replicate 1 All Points",
     "replicate 1 IEC points": "Replicate 1 IEC Points",
     "replicate 1 NEMA points": "Replicate 1 NEMA Points",
@@ -694,11 +790,14 @@ with pd.ExcelWriter(excel_path, engine="openpyxl") as excel_writer:
             "Plot Data",
             "PMASynRM 20hp Motor Efficiency by Operating Point and Replicate",
             "PMASynRM 10hp Motor Efficiency by Operating Point and Replicate",
+            "IMSevere 10hp Motor Efficiency by Operating Point and Replicate",
         }:
             if title == "PMASynRM 20hp Motor Efficiency by Operating Point and Replicate":
                 sheet_name = "Motor Efficiency Summary 20hp"
             elif title == "PMASynRM 10hp Motor Efficiency by Operating Point and Replicate":
                 sheet_name = "Motor Efficiency Summary 10hp"
+            elif title == "IMSevere 10hp Motor Efficiency by Operating Point and Replicate":
+                sheet_name = "Motor Efficiency Summary IMSevere 10hp"
             else:
                 sheet_name = title
         else:
@@ -932,7 +1031,6 @@ replicate_plot_html = f"""
                 "yaxis.categoryorder": "array",
             }});
             updateSummaryTable("summary-20hp-table", rows);
-            updateDetailedTables("20hp", select.value);
             const operatingPlot = document.querySelector("#operating-plot-20hp .js-plotly-plot");
             if (operatingPlot) {{
                 Plotly.restyle(operatingPlot, {{
@@ -996,7 +1094,6 @@ replicate_plot_10hp_html = f"""
                 "yaxis.categoryorder": "array",
             }});
             updateSummaryTable("summary-10hp-table", rows);
-            updateDetailedTables("10hp", select.value);
             const operatingPlot = document.querySelector("#operating-plot-10hp .js-plotly-plot");
             if (operatingPlot) {{
                 Plotly.restyle(operatingPlot, {{
@@ -1021,12 +1118,167 @@ replicate_plot_10hp_html = f"""
 </script>
 """
 
+operating_point_labels_im_severe_10hp = [
+    f"F {row.F:g}% | T {row.T:g}%"
+    for row in motor_efficiency_summary_im_severe_10hp.itertuples(index=False)
+]
+
+replicate_plot_im_severe_10hp = go.Figure()
+for replicate_name in motor_efficiency_columns_im_severe_10hp:
+    replicate_plot_im_severe_10hp.add_trace(go.Scatter(
+        x=pd.to_numeric(
+            motor_efficiency_summary_im_severe_10hp[replicate_name],
+            errors="coerce"
+        ),
+        y=operating_point_labels_im_severe_10hp,
+        mode="markers",
+        name=replicate_name,
+        marker={"size": 9, "symbol": "circle"},
+        customdata=motor_efficiency_summary_im_severe_10hp[["F", "T"]].to_numpy(),
+        hovertemplate=(
+            "%{x:.2f}% efficiency"
+            "<br>F: %{customdata[0]:g}%"
+            "<br>T: %{customdata[1]:g}%"
+            f"<br>{replicate_name}<extra></extra>"
+        ),
+    ))
+
+replicate_plot_im_severe_10hp.update_layout(
+    title="IMSevere 10hp Motor Efficiency by Operating Point and Replicate",
+    xaxis={"title": "Motor Efficiency [%]", "range": [80, 100]},
+    yaxis={
+        "title": "Operating Point",
+        "categoryorder": "array",
+        "categoryarray": operating_point_labels_im_severe_10hp,
+    },
+    height=max(650, 34 * len(operating_point_labels_im_severe_10hp)),
+    margin={"l": 180, "r": 40, "t": 70, "b": 100},
+    legend={
+        "orientation": "h",
+        "x": 0.5,
+        "xanchor": "center",
+        "y": -0.12,
+        "yanchor": "top",
+    },
+)
+replicate_plot_im_severe_10hp_html = replicate_plot_im_severe_10hp.to_html(
+    full_html=False,
+    include_plotlyjs="cdn",
+    config={"responsive": True},
+)
+
+operating_plot_im_severe_10hp = go.Figure(go.Scatter(
+    x=motor_efficiency_summary_im_severe_10hp["F"],
+    y=motor_efficiency_summary_im_severe_10hp["T"],
+    mode="markers",
+    marker={
+        "size": 14,
+        "color": motor_efficiency_summary_im_severe_10hp["Mean"],
+        "colorscale": "Viridis",
+        "cmin": motor_efficiency_summary_im_severe_10hp["Mean"].min(),
+        "cmax": motor_efficiency_summary_im_severe_10hp["Mean"].max(),
+        "showscale": True,
+        "colorbar": {"title": "Mean Motor Efficiency [%]"},
+    },
+    customdata=motor_efficiency_summary_im_severe_10hp[["Mean"]].to_numpy(),
+    hovertemplate="Speed: %{x:.0f}%<br>Torque: %{y:.0f}%<br>Mean efficiency: %{customdata[0]:.2f}%<extra></extra>",
+))
+operating_plot_im_severe_10hp.update_layout(
+    title="IMSevere 10hp Mean Motor Efficiency by Operating Point",
+    xaxis={"title": "Relative Speed [%]", "range": [0, 110]},
+    yaxis={"title": "Relative Torque [%]", "range": [0, 110]},
+    height=560,
+    margin={"l": 70, "r": 40, "t": 70, "b": 70},
+)
+operating_plot_im_severe_10hp_html = operating_plot_im_severe_10hp.to_html(
+    full_html=False,
+    include_plotlyjs="cdn",
+    config={"responsive": True},
+)
+
+point_sets_im_severe_10hp = {
+    "all": motor_efficiency_summary_im_severe_10hp,
+    "iec": motor_efficiency_summary_im_severe_10hp.set_index(["F", "T"]).reindex(IEC_POINT_INDEX).reset_index(),
+    "nema": motor_efficiency_summary_im_severe_10hp.set_index(["F", "T"]).reindex(NEMA_POINT_INDEX).reset_index(),
+}
+summary_columns_im_severe_10hp = [
+    "F", "T", *motor_efficiency_columns_im_severe_10hp,
+    "Mean", "Minimum", "Maximum", "Range", "Std Dev",
+]
+
+im_severe_10hp_point_json = json.dumps({
+    mode: json.loads(dataframe[summary_columns_im_severe_10hp].to_json(orient="records"))
+    for mode, dataframe in point_sets_im_severe_10hp.items()
+})
+im_severe_10hp_replicate_json = json.dumps(motor_efficiency_columns_im_severe_10hp)
+
+replicate_plot_im_severe_10hp_html = f"""
+<div class="point-filter">
+    <label for="points-im-severe-10hp">Operating points</label>
+    <select id="points-im-severe-10hp">
+        <option value="all">All</option>
+        <option value="iec">IEC</option>
+        <option value="nema">NEMA</option>
+    </select>
+</div>
+{replicate_plot_im_severe_10hp_html}
+<script>
+    (() => {{
+        const pointSets = {im_severe_10hp_point_json};
+        const replicateNames = {im_severe_10hp_replicate_json};
+        const select = document.getElementById("points-im-severe-10hp");
+
+        function updatePoints() {{
+            const rows = pointSets[select.value] || [];
+            const labels = rows.map(row => `F ${{row.F}}% | T ${{row.T}}%`);
+            const plot = document.querySelector("#plot-im-severe-10hp .js-plotly-plot");
+            if (!plot) return;
+            const xValues = replicateNames.map(name => rows.map(row => Number(row[name])));
+            const yValues = replicateNames.map(() => labels);
+            const customValues = replicateNames.map(() => rows.map(row => [Number(row.F), Number(row.T)]));
+            Plotly.restyle(plot, {{
+                x: xValues,
+                y: yValues,
+                customdata: customValues,
+            }}, replicateNames.map((_, index) => index));
+            Plotly.relayout(plot, {{
+                "yaxis.categoryarray": labels,
+                "yaxis.categoryorder": "array",
+            }});
+            updateSummaryTable("summary-im-severe-10hp-table", rows);
+            const operatingPlot = document.querySelector("#operating-plot-im-severe-10hp .js-plotly-plot");
+            if (operatingPlot) {{
+                Plotly.restyle(operatingPlot, {{
+                    x: [rows.map(row => Number(row.F))],
+                    y: [rows.map(row => Number(row.T))],
+                    customdata: [rows.map(row => [Number(row.Mean)])],
+                    marker: {{
+                        size: 14,
+                        color: rows.map(row => Number(row.Mean)),
+                        cmin: Math.min(...rows.map(row => Number(row.Mean))),
+                        cmax: Math.max(...rows.map(row => Number(row.Mean))),
+                        colorscale: "Viridis",
+                        showscale: true,
+                        colorbar: {{ title: "Mean Motor Efficiency [%]" }},
+                    }},
+                }}, [0]);
+            }}
+        }}
+
+        select.addEventListener("change", updatePoints);
+    }})();
+</script>
+"""
+
+data_report_sections = []
 table_sections = []
+heatmap_sections = []
+warning_sections = []
 
 for title, dataframe in report_tables.items():
     if title == "PMASynRM 20hp Motor Efficiency by Operating Point and Replicate":
-        table_sections.append(
-            f'<section id="plot-20hp">{replicate_plot_html}</section>'
+        data_report_sections.append(f'<section id="plot-20hp">{replicate_plot_html}</section>')
+        heatmap_sections.append(
             f'<section id="operating-plot-20hp"><h2>PMASynRM 20hp Mean Motor Efficiency by Operating Point</h2>{operating_plot_20hp_html}</section>'
         )
         table_sections.append(
@@ -1034,26 +1286,26 @@ for title, dataframe in report_tables.items():
             f"{dataframe.to_html(index=False, border=0, classes='data-table summary-table', na_rep='—').replace('class=\"dataframe data-table summary-table\"', 'id=\"summary-20hp-table\" class=\"dataframe data-table summary-table\"')}</section>"
         )
     elif title == "PMASynRM 10hp Motor Efficiency by Operating Point and Replicate":
-        table_sections.append(
-            f'<section id="plot-10hp">{replicate_plot_10hp_html}</section>'
+        data_report_sections.append(f'<section id="plot-10hp">{replicate_plot_10hp_html}</section>')
+        heatmap_sections.append(
             f'<section id="operating-plot-10hp"><h2>PMASynRM 10hp Mean Motor Efficiency by Operating Point</h2>{operating_plot_10hp_html}</section>'
         )
         table_sections.append(
             f"<section id=\"summary-10hp\"><h2>{title}</h2>"
             f"{dataframe.to_html(index=False, border=0, classes='data-table summary-table', na_rep='—').replace('class=\"dataframe data-table summary-table\"', 'id=\"summary-10hp-table\" class=\"dataframe data-table summary-table\"')}</section>"
         )
-    else:
-        hp = "10hp" if "PMASynRM 10hp" in title else "20hp"
-        if "all points" in title.lower():
-            point_mode = "all"
-        elif "iec points" in title.lower():
-            point_mode = "iec"
-        elif "nema points" in title.lower():
-            point_mode = "nema"
-        else:
-            point_mode = "all"
+    elif title == "IMSevere 10hp Motor Efficiency by Operating Point and Replicate":
+        data_report_sections.append(f'<section id="plot-im-severe-10hp">{replicate_plot_im_severe_10hp_html}</section>')
+        heatmap_sections.append(
+            f'<section id="operating-plot-im-severe-10hp"><h2>IMSevere 10hp Mean Motor Efficiency by Operating Point</h2>{operating_plot_im_severe_10hp_html}</section>'
+        )
         table_sections.append(
-            f'<section class="detail-table" data-hp="{hp}" data-point-mode="{point_mode}"><h2>{title}</h2>'
+            f"<section id=\"summary-im-severe-10hp\"><h2>{title}</h2>"
+            f"{dataframe.to_html(index=False, border=0, classes='data-table summary-table', na_rep='—').replace('class=\"dataframe data-table summary-table\"', 'id=\"summary-im-severe-10hp-table\" class=\"dataframe data-table summary-table\"')}</section>"
+        )
+    elif title == "Warnings":
+        warning_sections.append(
+            f"<section><h2>{title}</h2>"
             f"{dataframe.to_html(index=False, border=0, classes='data-table', na_rep='—')}</section>"
         )
 
@@ -1075,17 +1327,37 @@ report_html = f"""<!DOCTYPE html>
         }}
         .data-table th {{ background: #f0f3f5; }}
         .data-table tr:nth-child(even) {{ background: #f8f9fa; }}
+        .tabs {{ display: flex; gap: 0.25rem; border-bottom: 2px solid #ccc; margin-top: 1rem; }}
+        .tab-button {{
+            padding: 0.6rem 1.1rem; border: 1px solid #ccc; border-bottom: none;
+            background: #f0f3f5; cursor: pointer; font-size: 1rem; border-radius: 6px 6px 0 0;
+        }}
+        .tab-button.active {{ background: #fff; font-weight: bold; margin-bottom: -2px; }}
+        .tab-panel[hidden] {{ display: none; }}
     </style>
 </head>
 <body>
     <h1>Motor Efficiency Data Report</h1>
+    <nav class="tabs">
+        <button class="tab-button active" data-tab="data-reports">Data Reports</button>
+        <button class="tab-button" data-tab="tables">Tables</button>
+        <button class="tab-button" data-tab="heatmaps">Heatmaps</button>
+        <button class="tab-button" data-tab="warnings">Warnings</button>
+    </nav>
     <script>
-        function updateDetailedTables(hp, mode) {{
-            document.querySelectorAll(".detail-table").forEach(section => {{
-                if (section.dataset.hp !== hp) return;
-                section.hidden = mode !== "all" && section.dataset.pointMode !== mode;
+        function showTab(name) {{
+            document.querySelectorAll(".tab-panel").forEach(panel => {{
+                panel.hidden = panel.id !== name;
             }});
+            document.querySelectorAll(".tab-button").forEach(button => {{
+                button.classList.toggle("active", button.dataset.tab === name);
+            }});
+            window.dispatchEvent(new Event("resize"));
         }}
+
+        document.querySelectorAll(".tab-button").forEach(button => {{
+            button.addEventListener("click", () => showTab(button.dataset.tab));
+        }});
 
         function updateSummaryTable(tableId, rows) {{
             const table = document.getElementById(tableId);
@@ -1107,7 +1379,18 @@ report_html = f"""<!DOCTYPE html>
             }});
         }}
     </script>
-    {''.join(table_sections)}
+    <div class="tab-panel" id="data-reports">
+        {''.join(data_report_sections)}
+    </div>
+    <div class="tab-panel" id="tables" hidden>
+        {''.join(table_sections)}
+    </div>
+    <div class="tab-panel" id="heatmaps" hidden>
+        {''.join(heatmap_sections)}
+    </div>
+    <div class="tab-panel" id="warnings" hidden>
+        {''.join(warning_sections)}
+    </div>
 </body>
 </html>
 """
