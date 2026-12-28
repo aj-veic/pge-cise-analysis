@@ -6,17 +6,47 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-FILENAME_DATA = "Data/motor_efficiency_import_data_cise.xlsx"
+FILENAME_DATA = "Data/motor_efficiency_import_data_all.xlsx"
 DATASET_SHEETS = {
 	"Induction Motor - Temp Stabilized": "IM Temp Stabilized",
 	"Induction Motor - IEC 9-2": "IM IEC 9-2",
 	"Induction Motor - NEMA PI": "IM NEMA PI",
+	"Induction Motor Severe R1 - All": "IMSevere 10hp Rep 1 All",
+	"Induction Motor Severe R1 - IEC 9-2": "IMSevere 10hp Rep 1 IEC 9-2",
+	"Induction Motor Severe R1 - NEMA PI": "IMSevere 10hp Rep 1 NEMA PI",
+	"Induction Motor Severe R2 - All": "IMSevere 10hp Rep 2 All",
+	"Induction Motor Severe R2 - IEC 9-2": "IMSevere 10hp Rep 2 IEC 9-2",
+	"Induction Motor Severe R2 - NEMA PI": "IMSevere 10hp Rep 2 NEMA PI",
 	"SynRM - Temp Stabilized": "SynRM Temp Stabilized",
 	"SynRM - IEC 9-2": "SynRM IEC 9-2",
 	"SynRM - NEMA PI": "SynRM NEMA PI",
-	"PMASynRM - Temp Stabilized": "PMASynRM Temp Stabilized",
-	"PMASynRM - IEC 9-2": "PMASynRM IEC 9-2",
-	"PMASynRM - NEMA PI": "PMASynRM NEMA PI",
+	"PMASynRM CISE - Temp Stabilized": "PMASynRM Temp Stabilized",
+	"PMASynRM CISE - IEC 9-2": "PMASynRM IEC 9-2",
+	"PMASynRM CISE - NEMA PI": "PMASynRM NEMA PI",
+	"PMASynRM AE 10hp OEM 1 - All": "PMASynRM 10hp OEM 1 All",
+	"PMASynRM AE 10hp OEM 1 - IEC 9-2": "PMASynRM 10hp OEM 1 IEC 9-2",
+	"PMASynRM AE 10hp OEM 1 - NEMA PI": "PMASynRM 10hp OEM 1 NEMA PI",
+	"PMASynRM AE 10hp OEM 2 - All": "PMASynRM 10hp OEM 2 All",
+	"PMASynRM AE 10hp OEM 2 - IEC 9-2": "PMASynRM 10hp OEM 2 IEC 9-2",
+	"PMASynRM AE 10hp OEM 2 - NEMA PI": "PMASynRM 10hp OEM 2 NEMA PI",
+	"PMASynRM AE 10hp NonOEM 1 - All": "PMASynRM 10hp NonOEM 1 All",
+	"PMASynRM AE 10hp NonOEM 1 - IEC 9-2": "PMASynRM 10hp NonOEM 1 IEC 9-2",
+	"PMASynRM AE 10hp NonOEM 1 - NEMA PI": "PMASynRM 10hp NonOEM 1 NEMA PI",
+	"PMASynRM AE 10hp NonOEM 2 - All": "PMASynRM 10hp NonOEM 2 All",
+	"PMASynRM AE 10hp NonOEM 2 - IEC 9-2": "PMASynRM 10hp NonOEM 2 IEC 9-2",
+	"PMASynRM AE 10hp NonOEM 2 - NEMA PI": "PMASynRM 10hp NonOEM 2 NEMA PI",
+	"PMASynRM AE 20hp OEM 1 - All": "PMASynRM OEM 1 All",
+	"PMASynRM AE 20hp OEM 1 - IEC 9-2": "PMASynRM OEM 1 IEC 9-2",
+	"PMASynRM AE 20hp OEM 1 - NEMA PI": "PMASynRM OEM 1 NEMA PI",
+	"PMASynRM AE 20hp OEM 2 - All": "PMASynRM OEM 2 All",
+	"PMASynRM AE 20hp OEM 2 - IEC 9-2": "PMASynRM OEM 2 IEC 9-2",
+	"PMASynRM AE 20hp OEM 2 - NEMA PI": "PMASynRM OEM 2 NEMA PI",
+	"PMASynRM AE 20hp NonOEM 1 - All": "PMASynRM NonOEM 1 All",
+	"PMASynRM AE 20hp NonOEM 1 - IEC 9-2": "PMASynRM NonOEM 1 IEC 9-2",
+	"PMASynRM AE 20hp NonOEM 1 - NEMA PI": "PMASynRM NonOEM 1 NEMA PI",
+	"PMASynRM AE 20hp NonOEM 2 - All": "PMASynRM NonOEM 2 All",
+	"PMASynRM AE 20hp NonOEM 2 - IEC 9-2": "PMASynRM NonOEM 2 IEC 9-2",
+	"PMASynRM AE 20hp NonOEM 2 - NEMA PI": "PMASynRM NonOEM 2 NEMA PI",
 	"SMPMSM - Temp Stabilized": "SMPMSM Temp Stabilized",
 	"SMPMSM - IEC 9-2": "SMPMSM IEC 9-2",
 	"SMPMSM - NEMA PI": "SMPMSM NEMA PI",
@@ -41,6 +71,7 @@ MOTOR_TYPE_SYMBOLS = {
 	"SRM": "cross",
 }
 METHOD_COLORS = {
+	"All": "#68757E",
 	"Temp Stabilized": "#2878B5",
 	"IEC 9-2": "#E07A24",
 	"NEMA PI": "#14866D",
@@ -100,9 +131,9 @@ for measurement, datasets_by_name in measurement_by_point.items():
 		min(100, max(values) + 2),
 	] if values else [0, 100]
 
-dataset_names = list(reversed(dataframes))
+dataset_names = sorted(dataframes, reverse=True)
 legend_ranks = {
-	name: rank for rank, name in enumerate(DATASET_SHEETS)
+	name: rank for rank, name in enumerate(sorted(dataframes))
 }
 figure = make_subplots(
 	rows=len(operating_points),
@@ -128,6 +159,10 @@ for measurement in MEASUREMENTS:
 			if value is None:
 				continue
 			motor_type = name.partition(" - ")[0]
+			if motor_type.startswith(("Induction Motor", "Severe Induction Motor")):
+				motor_type = "Induction Motor"
+			elif motor_type.startswith("PMASynRM"):
+				motor_type = "PMASynRM"
 			method = name.partition(" - ")[2]
 			figure.add_trace(
 				go.Scatter(
@@ -155,9 +190,10 @@ for measurement in MEASUREMENTS:
 			trace_points.append(row_index - 1)
 			trace_values["Efficiency"].append(value)
 			trace_values["Losses Absolute"].append(100 - value)
-			baseline = measurement_by_point[measurement][
-				f"Induction Motor - {method}"
-			].get(point)
+			baseline_method = "Temp Stabilized" if method == "All" else method
+			baseline = measurement_by_point[measurement].get(
+				f"Induction Motor - {baseline_method}", {}
+			).get(point)
 			trace_values["Losses Relative"].append(
 				100 * ((100 - value) - (100 - baseline)) / (100 - baseline)
 				if method != "Temp Stabilized" and baseline is not None and baseline != 100
@@ -260,17 +296,69 @@ report_html = f"""<!DOCTYPE html>
 		const modeSelect = document.getElementById("value-mode");
 		const pointSetSelect = document.getElementById("point-set");
 		const plot = document.querySelector(".js-plotly-plot");
+		function leftAlignRows() {{
+			const labels = [...plot.querySelectorAll(".yaxislayer-above .ytick text")];
+			if (!labels.length) return;
+			const maxWidth = Math.max(...labels.map(label => label.getBBox().width));
+			const rightEdge = Math.min(...labels.map(label => Number(label.getAttribute("x"))));
+			const leftEdge = Math.max(4, rightEdge - maxWidth - 8);
+			for (const label of labels) {{
+				label.setAttribute("text-anchor", "start");
+				label.setAttribute("x", leftEdge);
+			}}
+		}}
+		plot.on("plotly_afterplot", leftAlignRows);
 		const pointSets = {{
 			"IEC 9-2": [[90, 100], [90, 50], [50, 100], [50, 50], [50, 25], [25, 100], [25, 50], [25, 25]],
 			"NEMA PI": [[100, 100], [90, 100], [79, 62], [60, 36], [44, 19]],
 		}};
+		function motorFamily(name) {{
+			return name.split(" ")[0];
+		}}
+
+		function buildGroupSeparators(datasets, selectedRows) {{
+			const rowCount = selectedRows.filter(Boolean).length;
+			const spacing = Math.min(0.04, 0.36 / Math.max(rowCount, 1));
+			const rowHeight = (1 - spacing * (rowCount - 1)) / Math.max(rowCount, 1);
+			const selectedFamilies = new Set(datasets.map(motorFamily));
+			const categoryDatasets = traceData.datasets;
+			const shapes = [];
+			let displayedRow = 0;
+			for (let rowIndex = 0; rowIndex < selectedRows.length; rowIndex++) {{
+				if (!selectedRows[rowIndex]) continue;
+				const top = 1 - displayedRow * (rowHeight + spacing);
+				const bottom = top - rowHeight;
+				const xref = rowIndex === 0 ? "x domain" : "x" + (rowIndex + 1) + " domain";
+				for (let datasetIndex = 0; datasetIndex < categoryDatasets.length - 1; datasetIndex++) {{
+					const currentFamily = motorFamily(categoryDatasets[datasetIndex]);
+					const nextFamily = motorFamily(categoryDatasets[datasetIndex + 1]);
+					if (currentFamily === nextFamily || !selectedFamilies.has(currentFamily) || !selectedFamilies.has(nextFamily)) continue;
+					const y = bottom + ((datasetIndex + 1) / categoryDatasets.length) * rowHeight;
+					shapes.push({{
+						type: "line",
+						xref,
+						yref: "paper",
+						x0: 0,
+						x1: 1,
+						y0: y,
+						y1: y,
+						line: {{ color: "#46534f", width: 1.5 }},
+						layer: "above",
+					}});
+				}}
+				displayedRow++;
+			}}
+			return shapes;
+		}}
 
 		function updatePlot() {{
 			const measurement = measurementSelect.value;
 			const excludedMethod = pointSetSelect.value === "IEC 9-2" ? "NEMA PI" :
 				pointSetSelect.value === "NEMA PI" ? "IEC 9-2" : null;
 			const selectedDatasets = traceData.datasets.filter(name =>
-				!excludedMethod || !name.endsWith(` - ${{excludedMethod}}`)
+				!excludedMethod || (
+					!name.endsWith(` - ${{excludedMethod}}`) && !name.endsWith(" - All")
+				)
 			);
 			const selectedDatasetNames = new Set(selectedDatasets);
 			const selectedPoints = pointSets[pointSetSelect.value];
@@ -288,6 +376,11 @@ report_html = f"""<!DOCTYPE html>
 				traceData.measurements[index] === measurement && value !== null &&
 				selectedRows[traceData.tracePoints[index]] && selectedDatasetNames.has(plot.data[index].name)
 			);
+			const rowsWithData = selectedRows.map((isSelected, rowIndex) =>
+				isSelected && visible.some((isVisible, index) =>
+					isVisible && traceData.tracePoints[index] === rowIndex
+				)
+			);
 			const legendNames = new Set();
 			const showlegend = visible.map((isVisible, index) => {{
 				const name = plot.data[index].name;
@@ -304,26 +397,30 @@ report_html = f"""<!DOCTYPE html>
 			const hoverLabel = mode === "Losses Absolute" ? "Absolute Losses" : label;
 			const title = mode === "Losses Relative" ? "Relative Loss compared to Induction Motor" :
 				`${{plotLabel}} by Operating Point`;
-			const rowCount = selectedRows.filter(Boolean).length;
+			const rowCount = rowsWithData.filter(Boolean).length;
 			const spacing = Math.min(0.04, 0.36 / Math.max(rowCount, 1));
 			const rowHeight = (1 - spacing * (rowCount - 1)) / Math.max(rowCount, 1);
 			const layout = {{"title.text": `<b>${{title}}</b>`, height: Math.max(1400, 600 * rowCount)}};
+			layout.shapes = buildGroupSeparators(selectedDatasets, rowsWithData);
 			let displayedRow = 0;
 			for (let index = 1; index <= traceData.axisCount; index++) {{
 				const axis = index === 1 ? "xaxis" : `xaxis${{index}}`;
 				const yaxis = index === 1 ? "yaxis" : `yaxis${{index}}`;
-				const selected = selectedRows[index - 1];
+				const selected = rowsWithData[index - 1];
 				layout[`${{axis}}.title.text`] = `<b>${{plotLabel}} [%]</b>`;
 				layout[`${{axis}}.range`] = range;
 				layout[`${{axis}}.visible`] = selected;
 				layout[`${{yaxis}}.visible`] = selected;
 				layout[`${{yaxis}}.categoryarray`] = selectedDatasets;
+				layout[`${{yaxis}}.range`] = [-0.5, traceData.datasets.length - 0.5];
 				layout[`annotations[${{index - 1}}].visible`] = selected;
 				if (selected) {{
 					const top = 1 - displayedRow * (rowHeight + spacing);
 					layout[`${{yaxis}}.domain`] = [top - rowHeight, top];
 					layout[`annotations[${{index - 1}}].y`] = top;
 					displayedRow++;
+				}} else {{
+					layout[`${{yaxis}}.domain`] = [0, 0];
 				}}
 			}}
 			Plotly.update(plot, {{
@@ -334,15 +431,58 @@ report_html = f"""<!DOCTYPE html>
 			}}, layout);
 		}}
 
+		function updateRowsFromVisibleTraces() {{
+			const rowsWithData = traceData.operatingPoints.map((_, rowIndex) =>
+				plot.data.some((trace, index) =>
+					traceData.tracePoints[index] === rowIndex &&
+					trace.visible !== false && trace.visible !== "legendonly" &&
+					Array.isArray(trace.x) &&
+					trace.x.some(value => value !== null && Number.isFinite(Number(value)))
+				)
+			);
+			const visibleDatasetNames = new Set(
+				plot.data
+					.filter(trace => trace.visible !== false && trace.visible !== "legendonly")
+					.map(trace => trace.name)
+			);
+			const selectedDatasets = traceData.datasets.filter(name => visibleDatasetNames.has(name));
+			const rowCount = rowsWithData.filter(Boolean).length;
+			const spacing = Math.min(0.04, 0.36 / Math.max(rowCount, 1));
+			const rowHeight = (1 - spacing * (rowCount - 1)) / Math.max(rowCount, 1);
+			const layout = {{ height: Math.max(1400, 600 * rowCount) }};
+			layout.shapes = buildGroupSeparators(selectedDatasets, rowsWithData);
+			let displayedRow = 0;
+			for (let index = 1; index <= traceData.axisCount; index++) {{
+				const axis = index === 1 ? "xaxis" : `xaxis${{index}}`;
+				const yaxis = index === 1 ? "yaxis" : `yaxis${{index}}`;
+				const selected = rowsWithData[index - 1];
+				layout[`${{axis}}.visible`] = selected;
+				layout[`${{yaxis}}.visible`] = selected;
+				layout[`annotations[${{index - 1}}].visible`] = selected;
+				if (selected) {{
+					const top = 1 - displayedRow * (rowHeight + spacing);
+					layout[`${{yaxis}}.domain`] = [top - rowHeight, top];
+					layout[`annotations[${{index - 1}}].y`] = top;
+					displayedRow++;
+				}} else {{
+					layout[`${{yaxis}}.domain`] = [0, 0];
+				}}
+			}}
+			Plotly.relayout(plot, layout);
+		}}
+
 		measurementSelect.addEventListener("change", updatePlot);
 		modeSelect.addEventListener("change", updatePlot);
 		pointSetSelect.addEventListener("change", updatePlot);
+		plot.on("plotly_legendclick", () => setTimeout(updateRowsFromVisibleTraces, 0));
+		plot.on("plotly_legenddoubleclick", () => setTimeout(updateRowsFromVisibleTraces, 0));
+		updatePlot();
 	</script>
 </body>
 </html>
 """
 
-report_path = Path("Reports") / "cise_plot_efficiency_linear.html"
+report_path = Path("Reports") / "All Data" / "pge_plot_linear.html"
 report_path.parent.mkdir(parents=True, exist_ok=True)
 report_path.write_text(report_html, encoding="utf-8")
 
